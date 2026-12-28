@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, IsNull, Not, Repository } from 'typeorm';
-import { InvalidAmountError, assertPositiveStroops } from '@lyricsflip-toolkit/sdk';
+import { InvalidAmountError, parseStakeAmount } from '@lyricsflip-toolkit/sdk';
 import {
   ESCROW_GATEWAY,
   EscrowGateway,
@@ -183,7 +183,7 @@ export class WagerService {
     }
     let stakeAmount: string;
     try {
-      stakeAmount = assertPositiveStroops(input.stakeAmount, 'stakeAmount');
+      stakeAmount = parseStakeAmount(input.stakeAmount, 'stakeAmount').toString();
     } catch (err) {
       if (err instanceof InvalidAmountError) throw new BadRequestException(err.message);
       throw err;

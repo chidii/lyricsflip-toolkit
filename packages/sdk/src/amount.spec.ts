@@ -1,4 +1,4 @@
-﻿import {
+import {
   I128_MAX,
   InvalidAmountError,
   MAX_TOKEN_DECIMALS,
@@ -118,6 +118,8 @@ describe('amount', () => {
   });
 });
 
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { parseStakeAmount, MAX_STAKE_AMOUNT } from './amount';
 
 describe('parseStakeAmount (open_pot bound, shared with Rust)', () => {
@@ -152,3 +154,25 @@ describe('parseStakeAmount (open_pot bound, shared with Rust)', () => {
     expect(() => parseStakeAmount('1.5')).toThrow(InvalidAmountError);
   });
 });
+
+describe('parseStakeAmount against the vectors the Rust contract test also reads', () => {
+  // contracts/pvp-escrow/fixtures/stake-amount-vectors.json is read by
+  // stake_amounts_match_the_shared_vectors in contracts/pvp-escrow/src/test.rs,
+  // so the SDK check and `open_pot` cannot drift apart.
+  const shared = JSON.parse(
+    readFileSync(join(__dirname, '../../../contracts/pvp-escrow/fixtures/stake-amount-vectors.json'), 'utf8'),
+  ) as { maxStake: string; vectors: { name: string; amount: string; valid: boolean }[] };
+
+  it('uses the same maximum as the contract vectors', () => {
+    expect(MAX_STAKE_AMOUNT.toString()).toBe(shared.maxStake);
+  });
+
+  it.each(shared.vectors)('$name ($amount) is $valid', ({ amount, valid }) => {
+    if (valid) {
+      expect(parseStakeAmount(amount)).toBe(BigInt(amount));
+    } else {
+      expect(() => parseStakeAmount(amount)).toThrow(InvalidAmountError);
+    }
+  });
+});
+

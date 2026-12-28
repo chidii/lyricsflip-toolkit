@@ -1,0 +1,17 @@
+{
+  "comment": "Boundary vectors for a stake passed to open_pot (issue LF-099). One source of truth, read by the Rust contract tests (contracts/pvp-escrow/src/test.rs) and the SDK tests (packages/sdk/src/amount.spec.ts). Amounts are decimal strings of an i128. A stake is valid when 1 <= amount <= MAX_STAKE_AMOUNT = i128::MAX / 2.",
+  "maxStake": "85070591730234615865843651857942052863",
+  "vectors": [
+    { "name": "one stroop", "amount": "1", "valid": true },
+    { "name": "ten tokens", "amount": "100000000", "valid": true },
+    { "name": "one below the maximum", "amount": "85070591730234615865843651857942052862", "valid": true },
+    { "name": "the maximum", "amount": "85070591730234615865843651857942052863", "valid": true },
+    { "name": "zero", "amount": "0", "valid": false },
+    { "name": "minus one", "amount": "-1", "valid": false },
+    { "name": "a large negative", "amount": "-85070591730234615865843651857942052863", "valid": false },
+    { "name": "i128 minimum", "amount": "-170141183460469231731687303715884105728", "valid": false },
+    { "name": "one above the maximum", "amount": "85070591730234615865843651857942052864", "valid": false },
+    { "name": "twice the maximum", "amount": "170141183460469231731687303715884105726", "valid": false },
+    { "name": "i128 maximum", "amount": "170141183460469231731687303715884105727", "valid": false }
+  ]
+}

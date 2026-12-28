@@ -366,6 +366,61 @@ fn stakes_must_be_positive() {
     }
 }
 
+/// Boundary vectors shared with the SDK (`packages/sdk/src/amount.spec.ts`),
+/// so the TypeScript check and `open_pot` cannot drift apart. One vector per
+/// line in the JSON file: `"amount": "<i128>"` and `"valid": true|false`.
+#[test]
+fn stake_amounts_match_the_shared_vectors() {
+    // The contract crate is no_std; the test host has std.
+    extern crate std;
+    use std::{
+        format,
+        string::{String, ToString},
+    };
+
+    let json = include_str!("../fixtures/stake-amount-vectors.json");
+    let field = |line: &str, key: &str| -> Option<String> {
+        let rest = line.split(&format!("\"{key}\": \"")).nth(1)?;
+        Some(rest.split('"').next()?.to_string())
+    };
+
+    let max = json
+        .lines()
+        .find_map(|l| field(l, "maxStake"))
+        .expect("maxStake in the vectors file");
+    assert_eq!(
+        MAX_STAKE_AMOUNT.to_string(),
+        max,
+        "the SDK and the contract disagree on the maximum"
+    );
+
+    let mut checked = 0;
+    for line in json.lines().filter(|l| l.contains("\"amount\"")) {
+        let amount: i128 = field(line, "amount").unwrap().parse().unwrap();
+        let valid = line.contains("\"valid\": true");
+        let s = Setup::new();
+        let result = s.escrow.try_open_pot(
+            &s.session_id,
+            &s.player_a,
+            &s.player_b,
+            &s.token.address,
+            &amount,
+            &TIMEOUT,
+        );
+        if valid {
+            assert_eq!(result, Ok(Ok(())), "stake {amount} should be accepted");
+        } else {
+            assert_eq!(
+                result,
+                Err(Ok(Error::InvalidStakeAmount)),
+                "stake {amount} should be refused"
+            );
+        }
+        checked += 1;
+    }
+    assert!(checked >= 10, "the vectors file was not read");
+}
+
 #[test]
 fn a_player_cannot_play_themselves() {
     let s = Setup::new();
